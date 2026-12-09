@@ -1,14 +1,20 @@
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import { secretPattern } from './secret-pattern.js';
 
 const LOOPBACK_HOST = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?$/i;
 
-const { STATE_SERVER_TOKEN } = parseEnv(readFileSync(new URL('.env', import.meta.url), 'utf8'));
+function resolveStateFile(name) {
+  const cwdPath = resolve(process.cwd(), name);
+  return existsSync(cwdPath) ? cwdPath : fileURLToPath(new URL(name, import.meta.url));
+}
+
+const { STATE_SERVER_TOKEN } = parseEnv(readFileSync(resolveStateFile('.env'), 'utf8'));
 const token = (STATE_SERVER_TOKEN ?? '').trim();
 const digest = (value) => createHash('sha256').update(value).digest();
 // When no valid token is configured, Cloudflare Access OAuth is the auth
@@ -18,7 +24,7 @@ if (token !== '' && tokenDigest === undefined) {
   console.error('Warning: STATE_SERVER_TOKEN in .env is not a 64-hex token; bearer check disabled');
 }
 
-const db = new DatabaseSync(fileURLToPath(new URL('state.db', import.meta.url)));
+const db = new DatabaseSync(resolveStateFile('state.db'));
 db.exec(`
   PRAGMA busy_timeout = 5000;
   PRAGMA journal_mode = WAL;
