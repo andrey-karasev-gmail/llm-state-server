@@ -2,9 +2,19 @@
   "name": "@web4w3/llm-state-server",
   "version": "1.0.0",
   "type": "module",
-  "engines": { "node": ">=24 <25" },
+  "engines": {
+    "node": ">=24 <25"
+  },
   "scripts": {
     "start": "node server.js",
     "test": "bash tests/smoke.sh"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andrey-karasev-gmail/llm-state-server.git"
+  },
+  "files": [
+    "server.js",
+    "secret-pattern.js"
+  ]
 }
