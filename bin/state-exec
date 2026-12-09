@@ -1,0 +1,10 @@
+#!/home/andrey-karasev/.nvm/versions/node/v24.16.0/bin/node
+import { execute } from './state-wrapper.js';
+
+const [, , seat, separator, ...command] = process.argv;
+if (!seat || seat === '*' || separator !== '--' || !command.length) {
+  console.error('Usage: state-exec <seat> -- <command...> (seat must be concrete)');
+  process.exitCode = 2;
+} else {
+  await execute(seat, command);
+}

@@ -1,0 +1,22 @@
+You are building the LLM State Server v1 on this Ubuntu host.
+Spec: read /home/andrey-karasev/llm-state-server/state-server-design.md (the spec - follow it exactly).
+Runbook: read /home/andrey-karasev/llm-state-server/packets/01-state-server-build.md.
+Phase A report (what was already built): read /home/andrey-karasev/llm-state-server/progress/phase-a-report.md first.
+Work ONLY under /home/andrey-karasev/llm-state-server/.
+NEVER read anything under /home/andrey-karasev/.cloudflared/.
+
+THIS ROUND: Phase B (wrapper + systemd service + public tunnel) ONLY. Do not re-do Phase A; do not break what Phase A built.
+
+1. Wrapper. Implement bin/state-env and bin/state-exec (executable), using the same SQLite file (/home/andrey-karasev/llm-state-server/state.db, WAL mode) and the same secret-pattern list as server.js:
+   - `bin/state-env <seat> print` - prints `export KEY='value'` lines, shell-quoted, for the seat plus shared-scope vars.
+   - `bin/state-exec <seat> -- <command...>` - runs the command with the seat's env applied, then diffs `export -p` before/after and upserts added/changed vars into the same SQLite file. Refuses secret-pattern keys (TOKEN, KEY, SECRET, PASSWORD, AUTH, CREDENTIAL, PRIVATE, BEARER, SESSION, COOKIE as substrings, case-insensitive) - a secret-pattern var set inside bash must NOT be persisted.
+2. Systemd user service for the server. Create llm-state-server.service mirroring /home/andrey-karasev/codex-mcp-server/cloudflared-codex.service's shape (Type=simple, Restart=on-failure, WantedBy=default.target) but for the state server: WorkingDirectory=/home/andrey-karasev/llm-state-server, ExecStart=<the Node binary Phase A verified> /home/andrey-karasev/llm-state-server/server.js. Use the nvm Node 24 path if Phase A needed it for node:sqlite. Enable and start it; verify it is running and the server answers on 127.0.0.1:3202.
+3. Public tunnel - DECIDED, do it. Follow the codex-mcp-server pattern exactly (its config is /home/andrey-karasev/codex-mcp-server/cloudflared-config.yml, its service is cloudflared-codex.service - read those two files as the pattern; they are NOT under .cloudflared):
+   - `cloudflared tunnel create state` (CLI only; it creates credentials under ~/.cloudflared/ - never read that directory, only use the UUID the CLI prints).
+   - `cloudflared tunnel route dns state state.karasev.com` (CLI; creates the DNS record).
+   - Write /home/andrey-karasev/llm-state-server/cloudflared-config.yml mirroring the codex config shape: tunnel: <uuid>, credentials-file: /home/andrey-karasev/.cloudflared/<uuid>.json, ingress with service http://localhost:3202.
+   - Create user service cloudflared-state.service mirroring cloudflared-codex.service: ExecStart=/usr/local/bin/cloudflared --no-autoupdate --config /home/andrey-karasev/llm-state-server/cloudflared-config.yml tunnel run, Restart=on-failure, WantedBy=default.target. Enable and start it.
+   - Verify: `cloudflared tunnel info state` shows connections, and the public URL answers: curl https://state.karasev.com/mcp with a list-tools request (read the token from .env into a shell variable, never paste the literal token into a command, never print it).
+   - If any CLI step fails (for example a missing certificate), STOP that step and write the exact commands for Andrey in your report - do not invent a workaround and do not create anything else.
+4. Write /home/andrey-karasev/llm-state-server/progress/phase-b-report.md: what was built, both service statuses, tunnel status and public-URL verification result (or the exact commands for Andrey if a step stopped), any deviation from the design doc.
+Return a short summary as your last message: wrapper OK, services running, tunnel live URL verified (or which step stopped and why). Never include the token.

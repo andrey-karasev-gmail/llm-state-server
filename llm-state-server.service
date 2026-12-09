@@ -1,0 +1,12 @@
+[Unit]
+Description=LLM State Server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/andrey-karasev/llm-state-server
+ExecStart=/home/andrey-karasev/.nvm/versions/node/v24.16.0/bin/node /home/andrey-karasev/llm-state-server/server.js
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

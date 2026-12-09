@@ -1,0 +1,10 @@
+#!/home/andrey-karasev/.nvm/versions/node/v24.16.0/bin/node
+import { printEnvironment } from './state-wrapper.js';
+
+const [, , seat, action, ...extra] = process.argv;
+if (!seat || action !== 'print' || extra.length) {
+  console.error('Usage: state-env <seat> print');
+  process.exitCode = 2;
+} else {
+  printEnvironment(seat);
+}

@@ -1,0 +1,11 @@
+[Unit]
+Description=Cloudflare Tunnel connector for LLM State Server
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/cloudflared --no-autoupdate --config /home/andrey-karasev/llm-state-server/cloudflared-config.yml tunnel run
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

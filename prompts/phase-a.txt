@@ -1,0 +1,15 @@
+You are building the LLM State Server v1 on this Ubuntu host.
+Spec: read /home/andrey-karasev/llm-state-server/state-server-design.md (the spec - follow it exactly).
+Runbook: read /home/andrey-karasev/llm-state-server/packets/01-state-server-build.md.
+Work ONLY under /home/andrey-karasev/llm-state-server/.
+NEVER read anything under /home/andrey-karasev/.cloudflared/.
+
+THIS ROUND: Phase A (scaffold) ONLY. Do not do Phase B (wrapper, systemd, tunnel) yet.
+
+1. Verify Node 24 is available (nvm node v24.16.0 at ~/.nvm/versions/node/v24.16.0/bin/node). Verify `node:sqlite` works with a small throwaway test (open an in-memory db, create a table, insert, select). If node:sqlite is unusable, fall back to better-sqlite3 (npm install it) and say so in your report.
+2. Generate STATE_SERVER_TOKEN with: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))". Write /home/andrey-karasev/llm-state-server/.env as STATE_SERVER_TOKEN=<value>, mode 600. NEVER print the token value anywhere - not in logs, not in your report, not in your final message. Refer to it only as "the token".
+3. Implement server.js + package.json in /home/andrey-karasev/llm-state-server/: MCP Streamable HTTP server on 127.0.0.1:3202, Bearer auth from .env (constant-time compare; reject missing/wrong auth with 401). SQLite at /home/andrey-karasev/llm-state-server/state.db, WAL mode, schema exactly as in the design doc (sessions, session_env, env_vars, decisions). Implement all 10 tools from the design doc with the exact names and argument shapes: env_set, env_get, env_list, env_delete, save_session, join_session, list_sessions, session_delete, record_decision, list_decisions. No stubs - every tool fully working. Secret-pattern keys (TOKEN, KEY, SECRET, PASSWORD, AUTH, CREDENTIAL, PRIVATE, BEARER, SESSION, COOKIE as substrings, case-insensitive) must be refused by env_set.
+4. Put a smoke test under tests/ (at least: start server, list-tools returns the 10 tools, one env round-trip).
+5. Smoke-test the server yourself: start it briefly in the background, call list-tools and one env_set/env_get round-trip with curl (read the token from .env into a shell variable, never paste the literal token into a command), then stop it. Do NOT leave the server running afterwards; do NOT create a systemd service (Phase B).
+6. Write /home/andrey-karasev/llm-state-server/progress/phase-a-report.md: what was built, node:sqlite status (or better-sqlite3 fallback note), files created, smoke-test results, any deviation from the design doc.
+Return a short summary as your last message: node:sqlite OK/fallback, files, smoke-test pass/fail. Never include the token.
